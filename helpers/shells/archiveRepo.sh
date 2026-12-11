@@ -23,8 +23,7 @@ if [[ -f .env ]]; then
     source .env
 fi
 
-# Default value if .env not exists
-: "${home:=/home/borgwarehouse}"
+: "${home:=${HOME:-/home/borgwarehouse}}"
 
 authorized_keys="${home}/.ssh/authorized_keys"
 marker="#BW-ARCHIVED "

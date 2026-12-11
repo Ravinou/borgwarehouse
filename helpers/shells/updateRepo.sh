@@ -14,8 +14,7 @@ if [[ -f .env ]]; then
     source .env
 fi
 
-# Default value if .env not exists
-: "${home:=/home/borgwarehouse}"
+: "${home:=${HOME:-/home/borgwarehouse}}"
 
 # Check args
 if [ "$1" == "" ] || [ "$2" == "" ] || [ "$3" == "" ] || [ "$4" != "true" ] && [ "$4" != "false" ]; then

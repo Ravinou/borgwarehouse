@@ -24,8 +24,7 @@ if [[ -f .env ]]; then
     source .env
 fi
 
-# Default value if .env not exists
-: "${home:=/home/borgwarehouse}"
+: "${home:=${HOME:-/home/borgwarehouse}}"
 
 # Get the size of each repository and format as JSON.
 # Each repository is measured independently with a per-repository timeout so that

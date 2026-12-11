@@ -25,8 +25,7 @@ if [[ -f .env ]]; then
     source .env
 fi
 
-# Default value if .env not exists
-: "${home:=/home/borgwarehouse}"
+: "${home:=${HOME:-/home/borgwarehouse}}"
 
 # Get the timestamp of the last backup (most recent "integrity.*" file mtime) for
 # each repository. Each repository is inspected independently with a per-repository

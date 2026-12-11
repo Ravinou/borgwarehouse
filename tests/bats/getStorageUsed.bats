@@ -59,6 +59,14 @@ teardown() {
   [ "$normalized_output" == "$normalized_expected_output" ]
 }
 
+@test "Test getStorageUsed.sh defaults to HOME without a home override" {
+  cd "$BATS_TEST_TMPDIR"
+  run env -u home HOME="$home" bash /test/scripts/getStorageUsed.sh
+
+  [ "$status" -eq 0 ]
+  [ "$(echo "$output" | jq -c 'map(.name)')" == '["repo1","repo2","repo3"]' ]
+}
+
 @test "Test getStorageUsed.sh with only one repository" {
   # Keep only one repository
   rm -rf "${home}/repos/repo2" "${home}/repos/repo3"

@@ -8,6 +8,7 @@ import { useFormStatus } from '~/hooks';
 import {
   IntegrationTokenType,
   Optional,
+  Repository,
   TokenPermissionEnum,
   TokenPermissionsType,
   DateFormatEnum,
@@ -68,6 +69,9 @@ export default function Integrations() {
     update: false,
     delete: false,
   });
+  const [repoList, setRepoList] = useState<Repository[]>([]);
+  const [scopeMode, setScopeMode] = useState<'all' | 'selected'>('all');
+  const [selectedRepos, setSelectedRepos] = useState<string[]>([]);
   const [dateFormat, setDateFormat] = useState<DateFormatEnum>(DateFormatEnum.LOCALE);
 
   const fetchTokenList = async () => {
@@ -100,6 +104,15 @@ export default function Integrations() {
       .catch(() => handleError('Fetching token list failed.'))
       .finally(() => stop());
 
+    fetch('/api/v1/repositories')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.repoList)) setRepoList(data.repoList);
+      })
+      .catch(() => {
+        /* keep empty list */
+      });
+
     fetch('/api/v1/account/date-format')
       .then((res) => res.json())
       .then((data) => {
@@ -116,6 +129,9 @@ export default function Integrations() {
     return !Object.values(permissions).some((value) => value);
   };
   const togglePermission = (permissionType: TokenPermissionEnum) => {
+    if (permissionType === TokenPermissionEnum.CREATE && scopeMode === 'selected') {
+      return;
+    }
     const updatedPermissions = {
       ...permissions,
       [permissionType]: !permissions[permissionType],
@@ -129,6 +145,25 @@ export default function Integrations() {
       update: false,
       delete: false,
     });
+  };
+
+  // Scope handlers
+  const selectScopeMode = (mode: 'all' | 'selected') => {
+    setScopeMode(mode);
+    if (mode === 'selected' && permissions.create) {
+      setPermissions({ ...permissions, create: false });
+    }
+  };
+  const toggleRepository = (repositoryName: string) => {
+    setSelectedRepos((current) =>
+      current.includes(repositoryName)
+        ? current.filter((name) => name !== repositoryName)
+        : [...current, repositoryName]
+    );
+  };
+  const repositoryLabel = (repositoryName: string) => {
+    const repo = repoList.find((r) => r.repositoryName === repositoryName);
+    return repo ? repo.alias : repositoryName;
   };
 
   //Form submit handler to ADD a new token
@@ -147,6 +182,7 @@ export default function Integrations() {
         body: JSON.stringify({
           name: data.tokenName,
           permissions: permissions,
+          scope: scopeMode === 'all' ? 'all' : selectedRepos,
         }),
       });
       const result = await response.json();
@@ -163,6 +199,8 @@ export default function Integrations() {
     } finally {
       setIsLoading(false);
       resetPermissions();
+      setScopeMode('all');
+      setSelectedRepos([]);
       reset();
       stop();
     }
@@ -236,7 +274,14 @@ export default function Integrations() {
 
               <div className={classes.permissionsWrapper}>
                 <div
-                  className={`${classes.permissionBadge} ${permissions.create ? classes.highlight : ''}`}
+                  className={`${classes.permissionBadge} ${permissions.create ? classes.highlight : ''} ${
+                    scopeMode === 'selected' ? classes.disabled : ''
+                  }`}
+                  title={
+                    scopeMode === 'selected'
+                      ? 'Create is only available for all-repositories tokens'
+                      : undefined
+                  }
                   onClick={() => togglePermission(TokenPermissionEnum.CREATE)}
                 >
                   Create
@@ -260,11 +305,64 @@ export default function Integrations() {
                   Delete
                 </div>
               </div>
+
+              <div className={classes.scopeWrapper}>
+                <div className={classes.scopeModeRow}>
+                  <label className={classes.scopeModeOption}>
+                    <input
+                      type='radio'
+                      name='scopeMode'
+                      checked={scopeMode === 'all'}
+                      onChange={() => selectScopeMode('all')}
+                    />
+                    All repositories
+                  </label>
+                  <label className={classes.scopeModeOption}>
+                    <input
+                      type='radio'
+                      name='scopeMode'
+                      checked={scopeMode === 'selected'}
+                      onChange={() => selectScopeMode('selected')}
+                    />
+                    Selected repositories
+                  </label>
+                </div>
+                {scopeMode === 'selected' &&
+                  (repoList.length === 0 ? (
+                    <small className={classes.errorMessage}>No repository available.</small>
+                  ) : (
+                    <div className={classes.repoScopeList}>
+                      {repoList.map((repo) => (
+                        <label
+                          key={repo.repositoryName}
+                          className={`${classes.repoScopeItem} ${
+                            selectedRepos.includes(repo.repositoryName)
+                              ? classes.repoScopeItemSelected
+                              : ''
+                          }`}
+                        >
+                          <input
+                            type='checkbox'
+                            checked={selectedRepos.includes(repo.repositoryName)}
+                            onChange={() => toggleRepository(repo.repositoryName)}
+                          />
+                          <span>{repo.alias}</span>
+                          <code>{repo.repositoryName}</code>
+                        </label>
+                      ))}
+                    </div>
+                  ))}
+              </div>
             </div>
 
             <button
               className={classes.AccountSettingsButton}
-              disabled={!isValid || isSubmitting || hasNoPermissionSelected()}
+              disabled={
+                !isValid ||
+                isSubmitting ||
+                hasNoPermissionSelected() ||
+                (scopeMode === 'selected' && selectedRepos.length === 0)
+              }
             >
               Generate
             </button>
@@ -311,6 +409,27 @@ export default function Integrations() {
                         <strong>Permission:</strong>
                         <div className={classes.permissionBadges}>
                           {renderPermissionBadges(token.permissions)}
+                        </div>
+                      </div>
+                      <div className={classes.tokenInfo}>
+                        <strong>Scope:</strong>
+                        <div className={classes.permissionBadges}>
+                          {token.scope === undefined ? (
+                            <div
+                              className={classes.permissionBadge}
+                              title='This token has no scope and must be recreated'
+                            >
+                              No scope
+                            </div>
+                          ) : token.scope === 'all' ? (
+                            <div className={classes.permissionBadge}>All repositories</div>
+                          ) : (
+                            token.scope.map((repositoryName) => (
+                              <div key={repositoryName} className={classes.permissionBadge}>
+                                {repositoryLabel(repositoryName)}
+                              </div>
+                            ))
+                          )}
                         </div>
                       </div>
                       {lastGeneratedToken && lastGeneratedToken.name === token.name && (

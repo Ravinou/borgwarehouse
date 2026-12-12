@@ -106,6 +106,28 @@ describe('Repository GET info', () => {
     expect(res._getStatusCode()).toBe(200);
     expect(res._getJSONData()).toEqual({ repoList: mockRepoList });
   });
+
+  it('should only return repositories in the token scope', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue({
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: { create: false, read: true, update: false, delete: false },
+      scope: ['deadbeef'],
+    });
+    const scopedRepoList: Repository[] = [
+      { ...mockRepoList[0], repositoryName: 'abcd1234' },
+      { ...mockRepoList[1], repositoryName: 'deadbeef' },
+    ];
+    vi.mocked(ConfigService.getRepoList).mockResolvedValue(scopedRepoList);
+    const { req, res } = createMocks({
+      method: 'GET',
+      headers: { authorization: 'Bearer API_KEY' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(200);
+    expect(res._getJSONData()).toEqual({ repoList: [scopedRepoList[1]] });
+  });
 });
 
 describe('Add a new repository', () => {
@@ -151,6 +173,22 @@ describe('Add a new repository', () => {
         delete: true,
       },
       scope: 'all',
+    });
+    const { req, res } = createMocks({
+      method: 'POST',
+      headers: { authorization: 'Bearer API_KEY' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
+
+  it('should return 403 if a repository-scoped token tries to create a repository', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue({
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: { create: true, read: false, update: false, delete: false },
+      scope: ['abcd1234'],
     });
     const { req, res } = createMocks({
       method: 'POST',

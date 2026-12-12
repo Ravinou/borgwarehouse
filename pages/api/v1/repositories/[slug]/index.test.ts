@@ -596,3 +596,54 @@ describe('Repository DELETE by repositoryName', () => {
     });
   });
 });
+
+describe('Repository scope enforcement', () => {
+  const authContext = {
+    tokenName: 'testToken',
+    username: 'testUser',
+    permissions: { create: false, read: true, update: true, delete: true },
+    scope: ['deadbeef'],
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  it('should return 403 on GET when the repository is outside the token scope', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue(authContext);
+    const { req, res } = createMocks({
+      method: 'GET',
+      query: { slug: '1234abcd' },
+      headers: { authorization: 'Bearer API_KEY' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
+
+  it('should return 403 on PATCH when the repository is outside the token scope', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue(authContext);
+    const { req, res } = createMocks({
+      method: 'PATCH',
+      query: { slug: '1234abcd' },
+      headers: { authorization: 'Bearer API_KEY' },
+      body: { alias: 'new-alias' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
+
+  it('should return 403 on DELETE when the repository is outside the token scope', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue(authContext);
+    const { req, res } = createMocks({
+      method: 'DELETE',
+      query: { slug: '1234abcd' },
+      headers: { authorization: 'Bearer API_KEY' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
+});

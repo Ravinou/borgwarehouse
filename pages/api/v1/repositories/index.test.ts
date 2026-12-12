@@ -80,10 +80,15 @@ describe('Repository GET info', () => {
   it('should return 403 if API key does not have read permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      read: false,
-      create: true,
-      update: true,
-      delete: true,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        read: false,
+        create: true,
+        update: true,
+        delete: true,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'GET',
@@ -137,10 +142,15 @@ describe('Add a new repository', () => {
   it('should return 403 if API key does not have create permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      create: false,
-      read: true,
-      update: true,
-      delete: true,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        create: false,
+        read: true,
+        update: true,
+        delete: true,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'POST',

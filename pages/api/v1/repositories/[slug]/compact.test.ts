@@ -58,10 +58,15 @@ describe('Repository compact', () => {
   it('should return 403 if API key lacks update permission', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      create: false,
-      read: true,
-      update: false,
-      delete: false,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        create: false,
+        read: true,
+        update: false,
+        delete: false,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'POST',

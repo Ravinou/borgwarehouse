@@ -4,6 +4,7 @@ import { BorgWarehouseApiResponse } from '~/types';
 import ApiResponse from '~/helpers/functions/apiResponse';
 import { ConfigService, AuthService, ShellService } from '~/services';
 import repositoryNameCheck from '~/helpers/functions/repositoryNameCheck';
+import { isRepoInTokenScope } from '~/helpers/functions/tokenScope';
 
 export default async function handler(
   req: NextApiRequest,
@@ -34,11 +35,11 @@ export default async function handler(
 
   try {
     if (!session && authorization) {
-      const permissions = await AuthService.tokenController(req.headers);
-      if (!permissions) {
+      const auth = await AuthService.tokenController(req.headers);
+      if (!auth) {
         return ApiResponse.unauthorized(res, 'Invalid API key');
       }
-      if (!permissions.update) {
+      if (!auth.permissions.update || !isRepoInTokenScope(auth.scope, slug)) {
         return ApiResponse.forbidden(res, 'Insufficient permissions');
       }
     }

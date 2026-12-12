@@ -77,10 +77,15 @@ describe('Repository archive', () => {
   it('should return 403 if API key lacks update permission', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      create: false,
-      read: true,
-      update: false,
-      delete: false,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        create: false,
+        read: true,
+        update: false,
+        delete: false,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'POST',
@@ -117,7 +122,9 @@ describe('Repository archive', () => {
     await handler(req, res);
     expect(ShellService.setRepoArchive).toHaveBeenCalledWith('abcd1234', true);
     expect(ConfigService.updateRepoList).toHaveBeenCalledWith(
-      expect.arrayContaining([expect.objectContaining({ repositoryName: 'abcd1234', archived: true })]),
+      expect.arrayContaining([
+        expect.objectContaining({ repositoryName: 'abcd1234', archived: true }),
+      ]),
       true
     );
     expect(res._getStatusCode()).toBe(200);

@@ -81,10 +81,15 @@ describe('Repository GET by repositoryName', () => {
   it('should return 403 if API key does not have read permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      read: false,
-      update: true,
-      create: true,
-      delete: true,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        read: false,
+        update: true,
+        create: true,
+        delete: true,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'GET',
@@ -155,10 +160,15 @@ describe('Repository PATCH by repositoryName', () => {
   it('should return 403 if API key does not have update permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      update: false,
-      create: false,
-      delete: false,
-      read: false,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        update: false,
+        create: false,
+        delete: false,
+        read: false,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'PATCH',
@@ -265,10 +275,15 @@ describe('Repository PATCH by repositoryName', () => {
   it('should successfully update repository with API key', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      update: true,
-      create: false,
-      delete: false,
-      read: false,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        update: true,
+        create: false,
+        delete: false,
+        read: false,
+      },
+      scope: 'all',
     });
     vi.mocked(ConfigService.getRepoList).mockResolvedValue([
       {
@@ -494,10 +509,15 @@ describe('Repository DELETE by repositoryName', () => {
   it('should delete the repository and return 200 on success with an API key', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      delete: true,
-      read: true,
-      create: true,
-      update: true,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        delete: true,
+        read: true,
+        create: true,
+        update: true,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'DELETE',
@@ -551,10 +571,15 @@ describe('Repository DELETE by repositoryName', () => {
   it('should return 403 if the API key does not have delete permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      delete: false,
-      read: true,
-      create: true,
-      update: true,
+      tokenName: 'testToken',
+      username: 'testUser',
+      permissions: {
+        delete: false,
+        read: true,
+        create: true,
+        update: true,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'DELETE',

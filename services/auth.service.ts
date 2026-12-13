@@ -32,22 +32,22 @@ export const AuthService = {
       if (user) {
         const token = user.tokens?.find((token) => token.token === API_KEY);
 
-        // A token without an explicit, valid scope is denied. Legacy tokens
-        // (no scope field) must be recreated with a scope.
+        // Legacy tokens created before scoping have no scope field and keep
+        // their previous reach ('all'). An explicitly invalid scope is denied.
+        const scope = token?.scope === undefined ? 'all' : token.scope;
         if (
           token &&
           token.permissions &&
           typeof token.permissions === 'object' &&
-          isValidTokenScope(token.scope)
+          isValidTokenScope(scope)
         ) {
           console.log(
             `API auth success with the token '${token.name}' of user '${user.username}' from : ${FROM_IP} [${timestamp}]`
           );
           return {
-            tokenName: token.name,
             username: user.username,
             permissions: token.permissions,
-            scope: token.scope,
+            scope,
           };
         }
       }

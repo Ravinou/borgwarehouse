@@ -80,7 +80,6 @@ describe('Repository GET info', () => {
   it('should return 403 if API key does not have read permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         read: false,
@@ -110,7 +109,6 @@ describe('Repository GET info', () => {
   it('should only return repositories in the token scope', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: { create: false, read: true, update: false, delete: false },
       scope: ['deadbeef'],
@@ -164,7 +162,6 @@ describe('Add a new repository', () => {
   it('should return 403 if API key does not have create permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         create: false,
@@ -185,7 +182,6 @@ describe('Add a new repository', () => {
   it('should return 403 if a repository-scoped token tries to create a repository', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: { create: true, read: false, update: false, delete: false },
       scope: ['abcd1234'],

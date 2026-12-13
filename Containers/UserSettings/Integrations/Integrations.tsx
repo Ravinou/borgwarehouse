@@ -414,15 +414,17 @@ export default function Integrations() {
                       <div className={classes.tokenInfo}>
                         <strong>Scope:</strong>
                         <div className={classes.permissionBadges}>
-                          {token.scope === undefined ? (
+                          {token.scope === undefined || token.scope === 'all' ? (
                             <div
                               className={classes.permissionBadge}
-                              title='This token has no scope and must be recreated'
+                              title={
+                                token.scope === undefined
+                                  ? 'Legacy token without scope: all repositories'
+                                  : undefined
+                              }
                             >
-                              No scope
+                              All repositories
                             </div>
-                          ) : token.scope === 'all' ? (
-                            <div className={classes.permissionBadge}>All repositories</div>
                           ) : (
                             token.scope.map((repositoryName) => (
                               <div key={repositoryName} className={classes.permissionBadge}>

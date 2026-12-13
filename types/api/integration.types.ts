@@ -8,13 +8,12 @@ export type IntegrationTokenType = {
   creation: number;
   expiration?: number;
   permissions: TokenPermissionsType;
-  // Optional only to tolerate legacy users.json entries. Tokens without a
-  // valid scope are rejected by the auth service.
+  // Optional only to tolerate legacy users.json entries. A missing scope is
+  // treated as 'all' by the auth service; an invalid one is rejected.
   scope?: TokenScopeType;
 };
 
 export type TokenAuthContextType = {
-  tokenName: string;
   username: string;
   permissions: TokenPermissionsType;
   scope: TokenScopeType;

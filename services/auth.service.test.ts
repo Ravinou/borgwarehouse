@@ -76,7 +76,6 @@ describe('AuthService', () => {
       const headers = { authorization: 'Bearer testToken' } as any;
       const result = await AuthService.tokenController(headers);
       expect(result).toEqual({
-        tokenName: 'testTokenName',
         username: 'testUser',
         permissions: mockPermissions,
         scope: 'all',
@@ -109,7 +108,7 @@ describe('AuthService', () => {
       expect(result?.scope).toEqual(['a1b2c3d4']);
     });
 
-    it('should deny a legacy token without a scope', async () => {
+    it('should default a legacy token without a scope to all', async () => {
       process.env.DISABLE_INTEGRATIONS = 'false';
       vi.mocked(ConfigService.getUsersList).mockResolvedValue([
         {
@@ -130,7 +129,7 @@ describe('AuthService', () => {
       ]);
       const headers = { authorization: 'Bearer testToken' } as any;
       const result = await AuthService.tokenController(headers);
-      expect(result).toBeUndefined();
+      expect(result?.scope).toBe('all');
     });
 
     it('should deny a token with an invalid scope', async () => {

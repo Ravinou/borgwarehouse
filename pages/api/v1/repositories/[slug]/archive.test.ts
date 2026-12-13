@@ -77,7 +77,6 @@ describe('Repository archive', () => {
   it('should return 403 if API key lacks update permission', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         create: false,
@@ -100,7 +99,6 @@ describe('Repository archive', () => {
   it('should return 403 if the repository is outside the token scope', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         create: false,

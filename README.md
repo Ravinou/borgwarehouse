@@ -84,6 +84,8 @@ Running a central BorgBackup server usually means doing _everything_ by hand fro
 ### 🧩 Automation & API
 
 - A full, **versioned and idempotent REST API** to manage everything programmatically
+- API tokens **scoped to all or a selected set of repositories**. Tokens created before scoping
+  keep access to all repositories until they are recreated with a scope.
 - Packaged as a single **Docker** image
 
 ## 🔒 Privacy by design

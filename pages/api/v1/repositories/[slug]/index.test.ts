@@ -81,7 +81,6 @@ describe('Repository GET by repositoryName', () => {
   it('should return 403 if API key does not have read permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         read: false,
@@ -160,7 +159,6 @@ describe('Repository PATCH by repositoryName', () => {
   it('should return 403 if API key does not have update permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         update: false,
@@ -275,7 +273,6 @@ describe('Repository PATCH by repositoryName', () => {
   it('should successfully update repository with API key', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         update: true,
@@ -509,7 +506,6 @@ describe('Repository DELETE by repositoryName', () => {
   it('should delete the repository and return 200 on success with an API key', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         delete: true,
@@ -571,7 +567,6 @@ describe('Repository DELETE by repositoryName', () => {
   it('should return 403 if the API key does not have delete permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      tokenName: 'testToken',
       username: 'testUser',
       permissions: {
         delete: false,
@@ -599,7 +594,6 @@ describe('Repository DELETE by repositoryName', () => {
 
 describe('Repository scope enforcement', () => {
   const authContext = {
-    tokenName: 'testToken',
     username: 'testUser',
     permissions: { create: false, read: true, update: true, delete: true },
     scope: ['deadbeef'],

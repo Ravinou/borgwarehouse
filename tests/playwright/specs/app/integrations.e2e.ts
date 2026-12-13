@@ -1,5 +1,5 @@
 import { request, type Page } from '@playwright/test';
-import { test, expect } from '../../support/fixtures';
+import { test, expect, type RepoRecord } from '../../support/fixtures';
 import { BASE_URL, NO_SESSION } from '../../support/env';
 import { generateSshPublicKey, uniqueName } from '../../support/ssh';
 import { toast } from '../../support/ui';
@@ -76,7 +76,11 @@ test.describe('API tokens', () => {
       .replace(/[^a-zA-Z0-9_-]/g, '')
       .slice(0, 25);
     const created = await api.post('/api/v1/integration/token-manager', {
-      data: { name, permissions: { create: true, read: true, update: true, delete: true } },
+      data: {
+        name,
+        permissions: { create: true, read: true, update: true, delete: true },
+        scope: 'all',
+      },
     });
     expect(created.status(), await created.text()).toBe(200);
     const { token } = (await created.json()) as { token: string };
@@ -106,6 +110,60 @@ test.describe('API tokens', () => {
       const del = await client.delete(`/api/v1/repositories/${repositoryName}`);
       expect(del.status(), await del.text()).toBe(200);
       expect((await client.get(`/api/v1/repositories/${repositoryName}`)).status()).toBe(404);
+    } finally {
+      await client.dispose();
+      await api.delete('/api/v1/integration/token-manager', { data: { name } });
+    }
+  });
+
+  test('a repository-scoped token only reaches its repositories', async ({ api, repos }) => {
+    const inScope = await repos.create({ alias: uniqueName('scope-in') });
+    const outOfScope = await repos.create({ alias: uniqueName('scope-out') });
+    const name = uniqueName('scoped');
+
+    const created = await api.post('/api/v1/integration/token-manager', {
+      data: {
+        name,
+        permissions: { create: false, read: true, update: true, delete: false },
+        scope: [inScope.repositoryName],
+      },
+    });
+    expect(created.status(), await created.text()).toBe(200);
+    const { token } = (await created.json()) as { token: string };
+
+    const client = await bearer(token);
+    try {
+      const list = await client.get('/api/v1/repositories');
+      expect(list.status()).toBe(200);
+      const { repoList } = (await list.json()) as { repoList: RepoRecord[] };
+      const listedNames = repoList.map((repo) => repo.repositoryName);
+      expect(listedNames).toContain(inScope.repositoryName);
+      expect(listedNames).not.toContain(outOfScope.repositoryName);
+
+      expect((await client.get(`/api/v1/repositories/${inScope.repositoryName}`)).status()).toBe(
+        200
+      );
+      expect((await client.get(`/api/v1/repositories/${outOfScope.repositoryName}`)).status()).toBe(
+        403
+      );
+      expect(
+        (
+          await client.patch(`/api/v1/repositories/${outOfScope.repositoryName}`, {
+            data: { comment: 'out of scope' },
+          })
+        ).status()
+      ).toBe(403);
+      expect(
+        (
+          await client.post('/api/v1/repositories', {
+            data: {
+              alias: uniqueName('scope-create'),
+              sshPublicKey: generateSshPublicKey(),
+              storageSize: 1,
+            },
+          })
+        ).status()
+      ).toBe(403);
     } finally {
       await client.dispose();
       await api.delete('/api/v1/integration/token-manager', { data: { name } });

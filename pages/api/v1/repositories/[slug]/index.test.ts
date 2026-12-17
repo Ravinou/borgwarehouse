@@ -81,10 +81,14 @@ describe('Repository GET by repositoryName', () => {
   it('should return 403 if API key does not have read permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      read: false,
-      update: true,
-      create: true,
-      delete: true,
+      username: 'testUser',
+      permissions: {
+        read: false,
+        update: true,
+        create: true,
+        delete: true,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'GET',
@@ -155,10 +159,14 @@ describe('Repository PATCH by repositoryName', () => {
   it('should return 403 if API key does not have update permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      update: false,
-      create: false,
-      delete: false,
-      read: false,
+      username: 'testUser',
+      permissions: {
+        update: false,
+        create: false,
+        delete: false,
+        read: false,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'PATCH',
@@ -265,10 +273,14 @@ describe('Repository PATCH by repositoryName', () => {
   it('should successfully update repository with API key', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      update: true,
-      create: false,
-      delete: false,
-      read: false,
+      username: 'testUser',
+      permissions: {
+        update: true,
+        create: false,
+        delete: false,
+        read: false,
+      },
+      scope: 'all',
     });
     vi.mocked(ConfigService.getRepoList).mockResolvedValue([
       {
@@ -494,10 +506,14 @@ describe('Repository DELETE by repositoryName', () => {
   it('should delete the repository and return 200 on success with an API key', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      delete: true,
-      read: true,
-      create: true,
-      update: true,
+      username: 'testUser',
+      permissions: {
+        delete: true,
+        read: true,
+        create: true,
+        update: true,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'DELETE',
@@ -551,10 +567,14 @@ describe('Repository DELETE by repositoryName', () => {
   it('should return 403 if the API key does not have delete permissions', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      delete: false,
-      read: true,
-      create: true,
-      update: true,
+      username: 'testUser',
+      permissions: {
+        delete: false,
+        read: true,
+        create: true,
+        update: true,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'DELETE',
@@ -569,5 +589,55 @@ describe('Repository DELETE by repositoryName', () => {
       status: 403,
       message: 'Insufficient permissions',
     });
+  });
+});
+
+describe('Repository scope enforcement', () => {
+  const authContext = {
+    username: 'testUser',
+    permissions: { create: false, read: true, update: true, delete: true },
+    scope: ['deadbeef'],
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  it('should return 403 on GET when the repository is outside the token scope', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue(authContext);
+    const { req, res } = createMocks({
+      method: 'GET',
+      query: { slug: '1234abcd' },
+      headers: { authorization: 'Bearer API_KEY' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
+
+  it('should return 403 on PATCH when the repository is outside the token scope', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue(authContext);
+    const { req, res } = createMocks({
+      method: 'PATCH',
+      query: { slug: '1234abcd' },
+      headers: { authorization: 'Bearer API_KEY' },
+      body: { alias: 'new-alias' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(403);
+  });
+
+  it('should return 403 on DELETE when the repository is outside the token scope', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue(authContext);
+    const { req, res } = createMocks({
+      method: 'DELETE',
+      query: { slug: '1234abcd' },
+      headers: { authorization: 'Bearer API_KEY' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(403);
   });
 });

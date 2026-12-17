@@ -52,7 +52,7 @@ describe('AuthService', () => {
       expect(result).toBeUndefined();
     });
 
-    it('should return permissions if a matching token is found', async () => {
+    it('should return the auth context if a matching token is found', async () => {
       process.env.DISABLE_INTEGRATIONS = 'false';
       const mockPermissions = { read: true, create: false, update: true, delete: true };
       vi.mocked(ConfigService.getUsersList).mockResolvedValue([
@@ -68,13 +68,93 @@ describe('AuthService', () => {
               name: 'testTokenName',
               creation: 0,
               permissions: mockPermissions,
+              scope: 'all',
             },
           ],
         },
       ]);
       const headers = { authorization: 'Bearer testToken' } as any;
       const result = await AuthService.tokenController(headers);
-      expect(result).toEqual(mockPermissions);
+      expect(result).toEqual({
+        username: 'testUser',
+        permissions: mockPermissions,
+        scope: 'all',
+      });
+    });
+
+    it('should return the repository scope of a scoped token', async () => {
+      process.env.DISABLE_INTEGRATIONS = 'false';
+      const mockPermissions = { read: true, create: false, update: false, delete: false };
+      vi.mocked(ConfigService.getUsersList).mockResolvedValue([
+        {
+          id: 1,
+          username: 'testUser',
+          password: 'hashedPassword',
+          email: 'testUser@example.com',
+          roles: ['user'],
+          tokens: [
+            {
+              token: 'testToken',
+              name: 'testTokenName',
+              creation: 0,
+              permissions: mockPermissions,
+              scope: ['a1b2c3d4'],
+            },
+          ],
+        },
+      ]);
+      const headers = { authorization: 'Bearer testToken' } as any;
+      const result = await AuthService.tokenController(headers);
+      expect(result?.scope).toEqual(['a1b2c3d4']);
+    });
+
+    it('should default a legacy token without a scope to all', async () => {
+      process.env.DISABLE_INTEGRATIONS = 'false';
+      vi.mocked(ConfigService.getUsersList).mockResolvedValue([
+        {
+          id: 1,
+          username: 'testUser',
+          password: 'hashedPassword',
+          email: 'testUser@example.com',
+          roles: ['user'],
+          tokens: [
+            {
+              token: 'testToken',
+              name: 'testTokenName',
+              creation: 0,
+              permissions: { read: true, create: true, update: true, delete: true },
+            },
+          ],
+        },
+      ]);
+      const headers = { authorization: 'Bearer testToken' } as any;
+      const result = await AuthService.tokenController(headers);
+      expect(result?.scope).toBe('all');
+    });
+
+    it('should deny a token with an invalid scope', async () => {
+      process.env.DISABLE_INTEGRATIONS = 'false';
+      vi.mocked(ConfigService.getUsersList).mockResolvedValue([
+        {
+          id: 1,
+          username: 'testUser',
+          password: 'hashedPassword',
+          email: 'testUser@example.com',
+          roles: ['user'],
+          tokens: [
+            {
+              token: 'testToken',
+              name: 'testTokenName',
+              creation: 0,
+              permissions: { read: true, create: false, update: false, delete: false },
+              scope: [] as string[],
+            },
+          ],
+        },
+      ]);
+      const headers = { authorization: 'Bearer testToken' } as any;
+      const result = await AuthService.tokenController(headers);
+      expect(result).toBeUndefined();
     });
 
     it('should log and return undefined if no token matches', async () => {

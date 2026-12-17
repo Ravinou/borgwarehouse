@@ -58,10 +58,14 @@ describe('Repository compact', () => {
   it('should return 403 if API key lacks update permission', async () => {
     vi.mocked(getSession).mockResolvedValue(null);
     vi.mocked(AuthService.tokenController).mockResolvedValue({
-      create: false,
-      read: true,
-      update: false,
-      delete: false,
+      username: 'testUser',
+      permissions: {
+        create: false,
+        read: true,
+        update: false,
+        delete: false,
+      },
+      scope: 'all',
     });
     const { req, res } = createMocks({
       method: 'POST',
@@ -79,6 +83,27 @@ describe('Repository compact', () => {
     await handler(req, res);
     expect(res._getStatusCode()).toBe(403);
     delete process.env.DISABLE_COMPACT_REPO;
+  });
+
+  it('should return 403 if the repository is outside the token scope', async () => {
+    vi.mocked(getSession).mockResolvedValue(null);
+    vi.mocked(AuthService.tokenController).mockResolvedValue({
+      username: 'testUser',
+      permissions: {
+        create: false,
+        read: true,
+        update: true,
+        delete: false,
+      },
+      scope: ['deadbeef'],
+    });
+    const { req, res } = createMocks({
+      method: 'POST',
+      query: { slug: 'abcd1234' },
+      headers: { authorization: 'Bearer token' },
+    });
+    await handler(req, res);
+    expect(res._getStatusCode()).toBe(403);
   });
 
   it('should return 404 if repository does not exist', async () => {

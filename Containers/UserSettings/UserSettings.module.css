@@ -339,6 +339,73 @@
   cursor: pointer;
 }
 
+.permissionsWrapper .permissionBadge.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.scopeWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+
+.scopeModeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.bwForm .scopeModeOption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+.repoScopeList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.bwForm .repoScopeItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text-faint);
+  font-size: 0.9em;
+  cursor: pointer;
+}
+
+.repoScopeItem code {
+  margin-left: auto;
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+.bwForm .repoScopeItem.repoScopeItemSelected {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.tokenGen input[type='radio'],
+.tokenGen input[type='checkbox'] {
+  flex: 0 0 auto;
+  margin-right: 0;
+}
+
 /* Forms */
 
 .bwForm {

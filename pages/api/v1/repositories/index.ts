@@ -1,9 +1,10 @@
 import { getSession } from '~/helpers/getServerSession';
 import { NextApiRequest, NextApiResponse } from 'next';
-import { BorgWarehouseApiResponse, Repository } from '~/types';
+import { BorgWarehouseApiResponse, Repository, TokenScopeType } from '~/types';
 import ApiResponse from '~/helpers/functions/apiResponse';
 import { ConfigService, AuthService, ShellService } from '~/services';
 import { isSshPubKeyDuplicate, isValidStorageTarget } from '~/helpers/functions';
+import { isRepoInTokenScope } from '~/helpers/functions/tokenScope';
 import { isValidRepoIcon } from '~/Components/Repo/repoIcons';
 import { getUnixTime } from 'date-fns';
 import { withRepoListLock } from '~/lib/repo-list-lock';
@@ -21,15 +22,17 @@ export default async function handler(
   }
 
   if (req.method == 'GET') {
+    let tokenScope: TokenScopeType = 'all';
     try {
       if (!session && authorization) {
-        const permissions = await AuthService.tokenController(req.headers);
-        if (!permissions) {
+        const auth = await AuthService.tokenController(req.headers);
+        if (!auth) {
           return ApiResponse.unauthorized(res, 'Invalid API key');
         }
-        if (!permissions.read) {
+        if (!auth.permissions.read) {
           return ApiResponse.forbidden(res, 'Insufficient permissions');
         }
+        tokenScope = auth.scope;
       }
     } catch (error) {
       return ApiResponse.serverError(res, error);
@@ -37,20 +40,26 @@ export default async function handler(
 
     try {
       const repoList = await ConfigService.getRepoList();
+      const scopedRepoList = repoList.filter((repo) =>
+        isRepoInTokenScope(tokenScope, repo.repositoryName)
+      );
 
-      return res.status(200).json({ repoList });
+      return res.status(200).json({ repoList: scopedRepoList });
     } catch (error) {
       return ApiResponse.serverError(res, error);
     }
   } else if (req.method == 'POST') {
     try {
       if (!session && authorization) {
-        const permissions = await AuthService.tokenController(req.headers);
-        if (!permissions) {
+        const auth = await AuthService.tokenController(req.headers);
+        if (!auth) {
           return ApiResponse.unauthorized(res, 'Invalid API key');
         }
-        if (!permissions.create) {
+        if (!auth.permissions.create) {
           return ApiResponse.forbidden(res, 'Insufficient permissions');
+        }
+        if (auth.scope !== 'all') {
+          return ApiResponse.forbidden(res, 'Repository-scoped tokens cannot create repositories');
         }
       }
     } catch (error) {

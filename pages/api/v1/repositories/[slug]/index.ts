@@ -4,6 +4,7 @@ import { BorgWarehouseApiResponse, Repository } from '~/types';
 import ApiResponse from '~/helpers/functions/apiResponse';
 import { ConfigService, AuthService, ShellService } from '~/services';
 import { isSshPubKeyDuplicate } from '~/helpers/functions';
+import { isRepoInTokenScope } from '~/helpers/functions/tokenScope';
 import { isValidRepoIcon } from '~/Components/Repo/repoIcons';
 import repositoryNameCheck from '~/helpers/functions/repositoryNameCheck';
 import { withRepoListLock } from '~/lib/repo-list-lock';
@@ -30,11 +31,11 @@ export default async function handler(
   if (req.method == 'GET') {
     try {
       if (!session && authorization) {
-        const permissions = await AuthService.tokenController(req.headers);
-        if (!permissions) {
+        const auth = await AuthService.tokenController(req.headers);
+        if (!auth) {
           return ApiResponse.unauthorized(res, 'Invalid API key');
         }
-        if (!permissions.read) {
+        if (!auth.permissions.read || !isRepoInTokenScope(auth.scope, slug)) {
           return ApiResponse.forbidden(res, 'Insufficient permissions');
         }
       }
@@ -57,11 +58,11 @@ export default async function handler(
   } else if (req.method == 'PATCH') {
     try {
       if (!session && authorization) {
-        const permissions = await AuthService.tokenController(req.headers);
-        if (!permissions) {
+        const auth = await AuthService.tokenController(req.headers);
+        if (!auth) {
           return ApiResponse.unauthorized(res, 'Invalid API key');
         }
-        if (!permissions.update) {
+        if (!auth.permissions.update || !isRepoInTokenScope(auth.scope, slug)) {
           return ApiResponse.forbidden(res, 'Insufficient permissions');
         }
       }
@@ -145,11 +146,11 @@ export default async function handler(
   } else if (req.method == 'DELETE') {
     try {
       if (!session && authorization) {
-        const permissions = await AuthService.tokenController(req.headers);
-        if (!permissions) {
+        const auth = await AuthService.tokenController(req.headers);
+        if (!auth) {
           return ApiResponse.unauthorized(res, 'Invalid API key');
         }
-        if (!permissions.delete) {
+        if (!auth.permissions.delete || !isRepoInTokenScope(auth.scope, slug)) {
           return ApiResponse.forbidden(res, 'Insufficient permissions');
         }
       }

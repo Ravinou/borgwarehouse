@@ -1,7 +1,8 @@
 import { compare, hash } from 'bcryptjs';
 import { IncomingHttpHeaders } from 'http2';
 import { ConfigService } from '~/services';
-import { Optional, TokenPermissionsType } from '~/types';
+import { Optional, TokenAuthContextType } from '~/types';
+import { isValidTokenScope } from '~/helpers/functions/tokenScope';
 
 export const AuthService = {
   hashPassword: async (password: string): Promise<string> => {
@@ -14,7 +15,7 @@ export const AuthService = {
 
   tokenController: async (
     headers: IncomingHttpHeaders
-  ): Promise<Optional<TokenPermissionsType>> => {
+  ): Promise<Optional<TokenAuthContextType>> => {
     const API_KEY = headers.authorization?.split(' ')[1];
     const FROM_IP = headers['x-forwarded-for'] || 'unknown';
 
@@ -31,11 +32,23 @@ export const AuthService = {
       if (user) {
         const token = user.tokens?.find((token) => token.token === API_KEY);
 
-        if (token && token.permissions && typeof token.permissions === 'object') {
+        // Legacy tokens created before scoping have no scope field and keep
+        // their previous reach ('all'). An explicitly invalid scope is denied.
+        const scope = token?.scope === undefined ? 'all' : token.scope;
+        if (
+          token &&
+          token.permissions &&
+          typeof token.permissions === 'object' &&
+          isValidTokenScope(scope)
+        ) {
           console.log(
             `API auth success with the token '${token.name}' of user '${user.username}' from : ${FROM_IP} [${timestamp}]`
           );
-          return token.permissions;
+          return {
+            username: user.username,
+            permissions: token.permissions,
+            scope,
+          };
         }
       }
 
